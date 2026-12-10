@@ -364,6 +364,46 @@ document.querySelectorAll(".catHelp").forEach(b=>b.onclick=()=>{
  const {data:{session}}=await db.auth.getSession(); if(session)try{await loadProfile(session.user);}catch(e){console.error(e);}
  await loadOrders();
 })();
+  async function loadProfile(user){
+  if(!db || !user){
+    throw new Error("Не удалось определить пользователя.");
+  }
+
+  const {data,error} = await db
+    .from("profiles")
+    .select("id,email,full_name,role,specialty,fish_balance")
+    .eq("id",user.id)
+    .maybeSingle();
+
+  if(error) throw error;
+
+  if(!data){
+    throw new Error("Профиль не найден. Обратитесь к администратору.");
+  }
+
+  currentProfile = data;
+
+  $("welcome").textContent =
+    "Здравствуйте, " + (data.full_name || data.email) + "!";
+
+  $("customerTools").classList.toggle(
+    "hidden", data.role !== "customer"
+  );
+
+  $("freelancerTools").classList.toggle(
+    "hidden", data.role !== "freelancer"
+  );
+
+  $("mySpecialty").textContent =
+    "Специализация: " + (data.specialty || "не указана");
+
+  $("fishCount").textContent = data.fish_balance ?? 0;
+
+  $("dashboard").classList.remove("hidden");
+  $("authPanel").classList.add("hidden");
+
+  await loadOrders();
+}
 </script>
 </body>
 </html>
