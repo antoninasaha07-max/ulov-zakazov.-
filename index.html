@@ -239,7 +239,7 @@ $("authForm").addEventListener("submit",async e=>{
     }
   }catch(err){message(err.message||"Не удалось выполнить запрос. Проверьте настройки и повторите.", "error");}
 });
-async function loadOrders
+async function loadOrders() {
   if(!db){
     $("ordersList").innerHTML =
       '<div class="card muted">Подключите Supabase.</div>';
