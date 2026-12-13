@@ -220,7 +220,7 @@ $("authForm").addEventListener("submit",async e=>{
   try{
     if(authMode==="signup"){
       const role=$("role").value, full_name=$("fullName").value.trim(), specialty=$("specialty").value.trim();
-      const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name,role}}});
+     const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name,role,specialty}}});
       if(error) throw error;
   if(data.user){
   const {error:profileError}=await db.from("profiles").upsert({
