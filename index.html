@@ -451,7 +451,9 @@ $("refreshCustomerApplications").onclick =
   $("customerTools").classList.toggle(
     "hidden", data.role !== "customer"
   );
-
+$("customerApplications").classList.toggle(
+  "hidden", data.role !== "customer"
+);
   $("freelancerTools").classList.toggle(
     "hidden", data.role !== "freelancer"
   );
