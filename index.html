@@ -359,7 +359,7 @@ document.querySelectorAll(".catHelp").forEach(b=>b.onclick=()=>{
 async function loadCustomerApplications() {
   const list = $("customerApplicationsList");
 
-  if (!db  !currentProfile 
+  if (!db||  !currentProfile ||
       currentProfile.role !== "customer") return;
 
   list.textContent = "Загружаем отклики...";
