@@ -146,7 +146,15 @@ footer{text-align:center;padding:28px;color:var(--muted)}
         <div class="form-grid"><div><label for="orderCategory">Категория</label><select id="orderCategory"><option>Дизайн</option><option>Тексты</option><option>Разработка</option><option>Социальные сети</option><option>Другое</option></select></div><div><label for="orderBudget">Бюджет (сум)</label><input id="orderBudget" type="number" min="1" required></div></div>
         <button type="submit">Опубликовать заказ</button>
       </form>
-    </div>
+    </div><div id="customerApplications" class="hidden">
+  <h3>Отклики на мои заказы</h3>
+  <button type="button" class="secondary" id="refreshCustomerApplications">
+    Обновить отклики
+  </button>
+  <div id="customerApplicationsList">
+    <p class="muted">Загрузка откликов...</p>
+  </div>
+</div>
     <div id="freelancerTools" class="hidden"><h3>Мой профиль</h3><p id="mySpecialty"></p><p class="muted">После настройки базы данных здесь появятся ваши отклики и история работы.</p></div>
   </section>
 
@@ -348,7 +356,72 @@ document.querySelectorAll(".catHelp").forEach(b=>b.onclick=()=>{
  const answers={register:"Выберите «Я фрилансер» или «Я заказчик», затем заполните форму регистрации. Для настоящего аккаунта нужно подключить базу данных.",orders:"Откройте раздел «Свежие заказы». После подключения базы здесь будут показываться опубликованные задания.",payment:"Платёжный модуль ещё не подключён. Не отправляйте деньги через сайт, пока не будет настроен и проверен официальный провайдер."};
  $("catAnswer").textContent=answers[b.dataset.help];
 });
-(async()=>{
+async function loadCustomerApplications() {
+  const list = $("customerApplicationsList");
+
+  if (!db  !currentProfile 
+      currentProfile.role !== "customer") return;
+
+  list.textContent = "Загружаем отклики...";
+
+  const { data: orders, error: ordersError } = await db
+    .from("orders")
+    .select("id,title")
+    .eq("customer_id", currentProfile.id);
+
+  if (ordersError) {
+    list.textContent = ordersError.message;
+    return;
+  }
+
+  if (!orders || !orders.length) {
+    list.textContent = "У вас пока нет заказов.";
+    return;
+  }
+
+  const { data: applications, error } = await db
+    .from("applications")
+    .select("order_id,freelancer_id,freelancer,contact")
+    .in("order_id", orders.map(o => o.id));
+
+  if (error) {
+    list.textContent = error.message;
+    return;
+  }
+
+  list.replaceChildren();
+
+  orders.forEach(order => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const title = document.createElement("h4");
+    title.textContent = order.title;
+    card.append(title);
+
+    const found = (applications || []).filter(
+      a => a.order_id === order.id
+    );
+
+    const count = document.createElement("p");
+    count.textContent = "Откликов: " + found.length;
+    card.append(count);
+
+    found.forEach(app => {
+      const person = document.createElement("p");
+      person.textContent =
+        (app.freelancer || "Фрилансер") +
+        " — " + (app.contact || "Контакт не указан");
+      card.append(person);
+    });
+
+    list.append(card);
+  });
+}
+
+$("refreshCustomerApplications").onclick =
+  loadCustomerApplications;  
+  (async()=>{
  if(!db){$("ordersList").innerHTML='<div class="card muted">Демо-интерфейс готов. Для регистрации и заказов подключите Supabase по инструкции в README.</div>';return;}
  const {data:{session}}=await db.auth.getSession(); if(session)try{await loadProfile(session.user);}catch(e){console.error(e);}
  await loadOrders();
