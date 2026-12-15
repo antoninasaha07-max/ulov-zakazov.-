@@ -359,64 +359,121 @@ document.querySelectorAll(".catHelp").forEach(b=>b.onclick=()=>{
 async function loadCustomerApplications() {
   const list = $("customerApplicationsList");
 
-  if (!db||  !currentProfile ||
+  if (!db||  !currentProfile || 
       currentProfile.role !== "customer") return;
 
   list.textContent = "Загружаем отклики...";
 
-  const { data: orders, error: ordersError } = await db
-    .from("orders")
-    .select("id,title")
-    .eq("customer_id", currentProfile.id);
+  try {
+    // Получаем заказы текущего заказчика
+    const { data: orders, error: ordersError } = await db
+      .from("orders")
+      .select("id,title")
+      .eq("customer_id", currentProfile.id);
 
-  if (ordersError) {
-    list.textContent = ordersError.message;
-    return;
-  }
+    if (ordersError) throw ordersError;
 
-  if (!orders || !orders.length) {
-    list.textContent = "У вас пока нет заказов.";
-    return;
-  }
+    if (!orders || !orders.length) {
+      list.textContent = "У вас пока нет заказов.";
+      return;
+    }
 
-  const { data: applications, error } = await db
-    .from("applications")
-    .select("order_id,freelancer_id,freelancer,contact")
-    .in("order_id", orders.map(o => o.id));
+    // Получаем отклики на эти заказы
+    const { data: applications, error } = await db
+      .from("applications")
+      .select("order_id,freelancer_id,freelancer,contact")
+      .in("order_id", orders.map(o => o.id));
 
-  if (error) {
-    list.textContent = error.message;
-    return;
-  }
+    if (error) throw error;
 
-  list.replaceChildren();
+    // Получаем профили исполнителей
+    const ids = [...new Set(
+      (applications || [])
+        .map(a => a.freelancer_id)
+        .filter(Boolean)
+    )];
 
-  orders.forEach(order => {
-    const card = document.createElement("div");
-    card.className = "card";
+    let profiles = [];
 
-    const title = document.createElement("h4");
-    title.textContent = order.title;
-    card.append(title);
+    if (ids.length) {
+      const result = await db
+        .from("profiles")
+        .select("id,full_name,specialty")
+        .in("id", ids);
 
-    const found = (applications || []).filter(
-      a => a.order_id === order.id
+      if (result.error) {
+        console.warn("Ошибка загрузки профилей:", result.error);
+      } else {
+        profiles = result.data || [];
+      }
+    }
+
+    const profileMap = new Map(
+      profiles.map(p => [p.id, p])
     );
 
-    const count = document.createElement("p");
-    count.textContent = "Откликов: " + found.length;
-    card.append(count);
+    list.replaceChildren();
 
-    found.forEach(app => {
-      const person = document.createElement("p");
-      person.textContent =
-        (app.freelancer || "Фрилансер") +
-        " — " + (app.contact || "Контакт не указан");
-      card.append(person);
+    orders.forEach(order => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const title = document.createElement("h4");
+      title.textContent = order.title;
+      card.append(title);
+
+      const found = (applications || []).filter(
+        a => a.order_id === order.id
+      );
+
+      const count = document.createElement("p");
+      count.textContent = "Откликов: " + found.length;
+      card.append(count);
+
+      if (!found.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "Пока нет откликов.";
+        card.append(empty);
+      }
+
+      found.forEach(app => {
+        const profile = profileMap.get(app.freelancer_id);
+
+        const person = document.createElement("div");
+        person.className = "card";
+
+        const name = document.createElement("h4");
+        name.textContent =
+          profile?.full_name ||
+          app.freelancer ||
+          "Исполнитель";
+
+        person.append(name);
+
+        const specialty = document.createElement("p");
+        specialty.textContent =
+          "Специализация: " +
+          (profile?.specialty || "Не указана");
+
+        person.append(specialty);
+
+        const contact = document.createElement("p");
+        contact.textContent =
+          "Контакт: " +
+          (app.contact || "Не указан");
+
+        person.append(contact);
+
+        card.append(person);
+      });
+
+      list.append(card);
     });
 
-    list.append(card);
-  });
+  } catch (err) {
+    console.error("Ошибка загрузки откликов:", err);
+    list.textContent = "Ошибка загрузки откликов: " + err.message;
+  }
 }
 
 $("refreshCustomerApplications").onclick =
