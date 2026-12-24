@@ -530,5 +530,125 @@ await loadOrders();
 }
 
 </script>
+status: "in_progress"
+              })
+              .eq("id", order.id)
+              .eq("customer_id", currentProfile.id)
+              .is("chosen_freelancer_id", null);
+
+            if (orderError) throw orderError;
+
+            const { error: selectedError } = await db
+              .from("applications")
+              .update({ status: "selected" })
+              .eq("id", app.id);
+
+            if (selectedError) throw selectedError;
+
+            const { error: otherError } = await db
+              .from("applications")
+              .update({ status: "not_selected" })
+              .eq("order_id", order.id)
+              .neq("id", app.id);
+
+            if (otherError) throw otherError;
+
+            alert("Исполнитель выбран! Заказ переведён в работу.");
+            await window.loadCustomerApplications();
+
+          } catch (err) {
+            choose.disabled = false;
+            alert("Ошибка выбора: " + err.message);
+          }
+        };
+
+        person.append(choose);
+        card.append(person);
+      }
+
+      list.append(card);
+    }
+
+  } catch (err) {
+    list.textContent = "Ошибка загрузки: " + err.message;
+  }
+};
+
+
+/* МОИ ОТКЛИКИ ФРИЛАНСЕРА */
+
+window.loadFreelancerApplications = async function () {
+  if (!db || !currentProfile) return;
+
+  let panel = document.getElementById("freelancerApplications");
+
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "freelancerApplications";
+    panel.className = "card";
+    document.getElementById("freelancerTools").append(panel);
+  }
+
+  panel.textContent = "Загружаем мои отклики...";
+
+  try {
+    const { data, error } = await db
+      .from("applications")
+      .select("order_id,status,message,proposed_budget")
+      .eq("freelancer_id", currentProfile.id);
+
+    if (error) throw error;
+
+    panel.replaceChildren();
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Мои отклики";
+    panel.append(heading);
+
+    if (!data || !data.length) {
+      panel.append("Вы пока не откликались на заказы.");
+      return;
+    }
+
+    for (const app of data) {
+      const item = document.createElement("div");
+      item.className = "card";
+
+      const title = document.createElement("p");
+      title.textContent = "Заказ № " + app.order_id;
+      item.append(title);
+
+      const status = document.createElement("p");
+      status.textContent = "Статус: " + (app.status || "new");
+      item.append(status);
+
+      const budget = document.createElement("p");
+      budget.textContent =
+        "Ваш бюджет: " + (app.proposed_budget ?? "Не указан");
+      item.append(budget);
+
+      item.append(document.createTextNode(app.message || ""));
+      panel.append(item);
+    }
+
+  } catch (err) {
+    panel.textContent = "Ошибка: " + err.message;
+  }
+};
+
+
+/* ОБНОВЛЕНИЕ КАБИНЕТА */
+
+const refreshApplications = document.getElementById(
+  "refreshCustomerApplications"
+);
+
+if (refreshApplications) {
+  refreshApplications.onclick =
+    window.loadCustomerApplications;
+}
+
+console.log("Улов заказов: модуль откликов загружен.");
+</script>
 </body>
 </html>
