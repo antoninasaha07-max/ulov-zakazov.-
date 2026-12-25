@@ -112,17 +112,15 @@ footer{text-align:center;padding:28px;color:var(--muted)}
   </section>
 
   <section class="section" id="roles">
-    <h2>Кто вы?</h2>
-    <div class="grid">
-      <article class="card role-card"><h3>💼 Я фрилансер</h3><p>Создайте профиль, укажите специализацию и откликайтесь на заказы.</p><button data-role="freelancer" class="registerRole">Регистрация фрилансера</button></article>
-      <article class="card role-card"><h3>📋 Я заказчик</h3><p>Опубликуйте задачу и найдите подходящего исполнителя.</p><button data-role="customer" class="registerRole">Регистрация заказчика</button></article>
-    </div>
+<div class="notice">
+  Подключение к Supabase настроено. Регистрация и вход зависят от корректной настройки таблицы профилей и правил доступа.
+</div>   
   </section>
   
 
   <section class="section panel hidden" id="authPanel">
     <div class="row" style="justify-content:space-between"><h2 id="authTitle">Регистрация</h2><button class="secondary" id="closeAuth">Закрыть</button></div>
-    <div class="notice">Для настоящих аккаунтов сначала нужно подключить Supabase по инструкции в README. Пароли не сохраняются в браузере.</div>
+    <div class="notice">Подключение к Supabase настроено. Регистрация и вход зависят от корректной настройки таблицы профилей и правил доступа.</div>
     <form id="authForm">
       <div id="nameWrap"><label for="fullName">Имя</label><input id="fullName" autocomplete="name"></div>
       <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
