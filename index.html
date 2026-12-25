@@ -524,55 +524,12 @@ $("customerApplications").classList.toggle(
   $("authPanel").classList.add("hidden");
 await loadOrders();
 
-  if (currentProfile.role === "customer") {
-    await loadCustomerApplications();
-  }
+ if (currentProfile.role === "customer") {
+  await loadCustomerApplications();
+} else if (currentProfile.role === "freelancer") {
+  await window.loadFreelancerApplications();
 }
-
-
-status: "in_progress"
-              })
-              .eq("id", order.id)
-              .eq("customer_id", currentProfile.id)
-              .is("chosen_freelancer_id", null);
-
-            if (orderError) throw orderError;
-
-            const { error: selectedError } = await db
-              .from("applications")
-              .update({ status: "selected" })
-              .eq("id", app.id);
-
-            if (selectedError) throw selectedError;
-
-            const { error: otherError } = await db
-              .from("applications")
-              .update({ status: "not_selected" })
-              .eq("order_id", order.id)
-              .neq("id", app.id);
-
-            if (otherError) throw otherError;
-
-            alert("Исполнитель выбран! Заказ переведён в работу.");
-            await window.loadCustomerApplications();
-
-          } catch (err) {
-            choose.disabled = false;
-            alert("Ошибка выбора: " + err.message);
-          }
-        };
-
-        person.append(choose);
-        card.append(person);
-      }
-
-      list.append(card);
-    }
-
-  } catch (err) {
-    list.textContent = "Ошибка загрузки: " + err.message;
-  }
-};
+}
 
 
 /* МОИ ОТКЛИКИ ФРИЛАНСЕРА */
@@ -580,14 +537,16 @@ status: "in_progress"
 window.loadFreelancerApplications = async function () {
   if (!db || !currentProfile) return;
 
-  let panel = document.getElementById("freelancerApplications");
+  const panel = document.getElementById("freelancerApplications") ||
+    document.createElement("div");
 
-  if (!panel) {
-    panel = document.createElement("div");
-    panel.id = "freelancerApplications";
-    panel.className = "card";
-    document.getElementById("freelancerTools").append(panel);
-  }
+  panel.id = "freelancerApplications";
+  panel.className = "card";
+
+  const tools = document.getElementById("freelancerTools");
+  if (!tools) return;
+
+  if (!panel.parentElement) tools.append(panel);
 
   panel.textContent = "Загружаем мои отклики...";
 
@@ -630,25 +589,10 @@ window.loadFreelancerApplications = async function () {
       item.append(document.createTextNode(app.message || ""));
       panel.append(item);
     }
-
   } catch (err) {
     panel.textContent = "Ошибка: " + err.message;
   }
 };
-
-
-/* ОБНОВЛЕНИЕ КАБИНЕТА */
-
-const refreshApplications = document.getElementById(
-  "refreshCustomerApplications"
-);
-
-if (refreshApplications) {
-  refreshApplications.onclick =
-    window.loadCustomerApplications;
-}
-
-console.log("Улов заказов: модуль откликов загружен.");
 </script>
 </body>
 </html>
