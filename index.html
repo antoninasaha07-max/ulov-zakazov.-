@@ -593,6 +593,86 @@ window.loadFreelancerApplications = async function () {
     panel.textContent = "Ошибка: " + err.message;
   }
 };
+rder_id", order.id)
+                .neq("id", app.id);
+
+              if (rejectedError) throw rejectedError;
+
+              alert("Исполнитель выбран! Заказ переведён в работу.");
+
+              await window.loadCustomerApplications();
+
+            } catch (err) {
+              choose.disabled = false;
+              alert("Ошибка выбора: " + err.message);
+            }
+          };
+
+          person.append(choose);
+        }
+
+        if (app.status === "chosen") {
+          const notice = document.createElement("p");
+          notice.className = "notice success";
+          notice.textContent = "Этот исполнитель выбран.";
+          person.append(notice);
+        }
+
+        card.append(person);
+      });
+
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const select = document.createElement("select");
+
+      for (const [key, value] of Object.entries(
+        window.ULOV_STATUS_RU
+      )) {
+        const option = document.createElement("option");
+        option.value = key;
+        option.textContent = value;
+        if (order.status === key) option.selected = true;
+        select.append(option);
+      }
+
+      select.onchange = async function () {
+        const previousStatus = order.status;
+        select.disabled = true;
+
+        try {
+          const { error } = await db
+            .from("orders")
+            .update({ status: select.value })
+            .eq("id", order.id)
+            .eq("customer_id", currentProfile.id);
+
+          if (error) throw error;
+
+          alert(
+            "Статус обновлён: " +
+            window.ULOV_STATUS_RU[select.value]
+          );
+
+          await window.loadCustomerApplications();
+
+        } catch (err) {
+          select.value = previousStatus;
+          alert("Ошибка изменения статуса: " + err.message);
+        } finally {
+          select.disabled = false;
+        }
+      };
+
+      row.append(select);
+      card.append(row);
+      list.append(card);
+    }
+
+  } catch (err) {
+    list.textContent = "Ошибка загрузки: " + err.message;
+  }
+};
 </script>
 </body>
 </html>
